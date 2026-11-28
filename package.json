@@ -1,0 +1,91 @@
+{
+  "name": "agentslide",
+  "productName": "AgentSlide",
+  "version": "0.3.0",
+  "description": "面向 Agent 的 Mac 演示应用：HTML / Markdown / 视频 / 代码直接演示，划线评论 + MCP，让 Agent 读批注、改页面、一键适配",
+  "main": "main.js",
+  "author": "AgentSlide contributors",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "mcp": "node mcp/server.js",
+    "dist": "npm run vendor && electron-builder --mac dir --arm64",
+    "vendor": "mkdir -p vendor && cp node_modules/markdown-it/dist/browser/markdown-it.umd.min.js vendor/markdown-it.js && cp node_modules/@highlightjs/cdn-assets/highlight.min.js vendor/highlight.js && cp node_modules/@highlightjs/cdn-assets/styles/github.min.css vendor/hljs-light.css && cp node_modules/@highlightjs/cdn-assets/styles/github-dark.min.css vendor/hljs-dark.css && cp node_modules/mermaid/dist/mermaid.min.js vendor/mermaid.js",
+    "postinstall": "npm run vendor"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "pdf-lib": "^1.17.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@highlightjs/cdn-assets": "^11.12.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "markdown-it": "^15.0.3",
+    "mermaid": "^12.4.0"
+  },
+  "build": {
+    "appId": "app.agentslide.desktop",
+    "productName": "AgentSlide",
+    "asar": false,
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "vendor/**",
+      "main.js",
+      "preload.js",
+      "lib/**",
+      "mcp/**",
+      "app/**",
+      "static/**",
+      "build/icon.png",
+      "package.json",
+      "node_modules/**"
+    ],
+    "mac": {
+      "icon": "build/icon.icns",
+      "category": "public.app-category.productivity",
+      "identity": null,
+      "target": [
+        "dir"
+      ],
+      "extendInfo": {
+        "NSHumanReadableCopyright": "AgentSlide",
+        "LSApplicationCategoryType": "public.app-category.productivity",
+        "NSDocumentsFolderUsageDescription": "AgentSlide 的文稿库默认放在「文稿/AgentSlide」，需要读写这里的演示文稿。",
+        "NSDownloadsFolderUsageDescription": "用于打开你放在「下载」里的 HTML / Markdown / 视频 / 代码文件（只读，内容会复制进 AgentSlide 文稿库）。",
+        "NSDesktopFolderUsageDescription": "用于打开你放在桌面上的演示内容文件（只读，内容会复制进 AgentSlide 文稿库）。"
+      }
+    },
+    "fileAssociations": [
+      {
+        "ext": [
+          "md",
+          "markdown"
+        ],
+        "name": "Markdown",
+        "role": "Viewer",
+        "rank": "Alternate"
+      },
+      {
+        "ext": [
+          "html",
+          "htm"
+        ],
+        "name": "HTML",
+        "role": "Viewer",
+        "rank": "Alternate"
+      }
+    ],
+    "dmg": {
+      "title": "AgentSlide"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Zed-Zhu/agentslide.git"
+  }
+}

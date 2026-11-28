@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>AgentSlide</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<!-- 文稿库 -->
+<section id="home" class="view">
+  <header class="home-head drag">
+    <div class="brand"><span class="logo"></span><div><h1>AgentSlide</h1><p>给 Agent 用的演示台：HTML、Markdown、视频、代码，打开就能演示</p></div></div>
+    <div class="home-actions no-drag">
+      <button class="btn primary" id="home-open">打开文件…</button>
+    </div>
+  </header>
+  <div class="home-body">
+    <div id="deck-grid" class="deck-grid"></div>
+    <div id="home-empty" class="home-empty" hidden>
+      <h2>还没有文稿</h2>
+      <p>把 Agent 产出的 HTML / Markdown / 视频 / 代码文件拖进窗口，或点「打开文件…」。<br>拖入整个文件夹时，每个文件按文件名顺序变成一页。<br>文件会复制进 AgentSlide 文稿库，原文件不会被改动。</p>
+    </div>
+    <aside class="mcp-card">
+      <div class="row" style="justify-content:space-between"><h3 style="margin:0">已连接服务</h3><button class="btn small" id="home-connect">连接 Agent…</button></div>
+      <div class="auto-status" id="auto-status"></div>
+      <div id="mcp-online" class="svc-list"></div>
+      <div id="mcp-configured" class="svc-list"></div>
+      <details id="mcp-setup">
+        <summary>接入新的 Agent</summary>
+        <p>Agent 可以读取你的划线和评论，直接改页面或回复你，也可以按你设定的尺寸画页面、导出 PDF、一键适配。把这段配置加到 Agent 的 MCP 设置里：</p>
+        <pre id="mcp-json"></pre>
+        <div class="row"><button class="btn small" id="mcp-copy">复制配置</button></div>
+      </details>
+      <p class="muted small" id="root-path" style="margin:10px 0 0"></p>
+    </aside>
+  </div>
+</section>
+
+<!-- 编辑器 -->
+<section id="editor" class="view" hidden>
+  <header id="topbar" class="drag">
+    <button class="icon-btn no-drag" id="btn-home" title="所有文稿 ⇧⌘O">
+      <svg viewBox="0 0 20 20"><path d="M3 4h5v5H3zM12 4h5v5h-5zM3 11h5v5H3zM12 11h5v5h-5z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+    </button>
+    <input id="deck-title" class="title-input no-drag" spellcheck="false">
+    <div class="menu-wrap no-drag"><button class="ver-chip" id="ver-chip" hidden title="版本"></button><div class="menu ver-menu" id="ver-menu" hidden></div></div>
+    <div class="spacer"></div>
+    <div class="seg no-drag" id="mode-seg" title="批注模式">
+      <button data-mode="text" title="划线评论 ⌘1">划线</button>
+      <button data-mode="rect" title="框选评论 ⌘2">框选</button>
+      <button data-mode="off" title="只浏览 ⌘3">浏览</button>
+    </div>
+    <button class="icon-btn no-drag" id="btn-ann" title="显示 / 隐藏批注 ⇧⌘A">
+      <svg viewBox="0 0 20 20"><path d="M4 15.5h12M5.5 12.5l7-7 2 2-7 7H5.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+    </button>
+    <select id="size-select" class="no-drag select" title="画布尺寸"></select>
+    <div class="menu-wrap no-drag">
+      <button class="btn" id="btn-add">＋ 新页面</button>
+      <div class="menu" id="add-menu" hidden>
+        <button data-add="markdown">Markdown 页</button>
+        <button data-add="html">HTML 页（按画布尺寸）</button>
+        <button data-add="code">代码页</button>
+        <hr>
+        <button data-add="import">导入文件…（HTML/MD/视频/图片/代码）</button>
+      </div>
+    </div>
+    <button class="btn no-drag" id="btn-adapt" title="适配成演示文稿 ⇧⌘F">✦ 适配</button>
+    <button class="btn no-drag" id="btn-export" title="导出 PDF ⌘P">导出 PDF</button>
+    <div class="split no-drag menu-wrap">
+      <button class="btn primary" id="btn-present" title="开始演示 ⌘↩">▶ 演示</button><button class="btn primary caret" id="btn-present-opt" title="演示选项">▾</button>
+      <div class="menu" id="present-menu" hidden>
+        <label class="menu-check"><input type="checkbox" id="opt-presenter"> 演讲者视图<small>接外接屏时：外屏放映，本屏显示备注、下一页和计时。在线会议共享屏幕时请保持关闭。</small></label>
+        <hr><button data-present="here">从当前页开始</button><button data-present="start">从头开始</button>
+      </div>
+    </div>
+    <button class="icon-btn no-drag" id="btn-side" title="侧栏 ⌥⌘S">
+      <svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 4v12" stroke="currentColor" stroke-width="1.5"/></svg>
+    </button>
+  </header>
+  <div id="workspace">
+    <nav id="nav"></nav>
+    <main id="stage">
+      <div id="job-banner" hidden>
+        <div class="jb-icon"></div>
+        <div class="jb-main"><div class="jb-title"></div><div class="jb-sub"></div><div class="jb-bar"><i></i></div></div>
+        <div class="jb-actions"></div>
+      </div>
+      <div id="stage-canvas"></div>
+      <div id="popover" hidden>
+        <div class="pop-colors"></div>
+        <textarea id="pop-text" rows="3" placeholder="写评论…（⌘↩ 保存，留空只划线）"></textarea>
+        <div class="pop-actions"><span class="muted small" id="pop-hint"></span><span class="spacer"></span><button class="btn small" id="pop-cancel">取消</button><button class="btn small primary" id="pop-save">保存</button></div>
+      </div>
+      <footer id="stage-bar">
+        <button class="icon-btn" id="prev" title="上一页 ←">‹</button>
+        <span id="page-label">–</span>
+        <button class="icon-btn" id="next" title="下一页 →">›</button>
+        <span class="sep"></span>
+        <span id="size-label" class="muted"></span>
+        <span class="spacer"></span>
+        <span id="mode-hint" class="muted"></span>
+      </footer>
+      <div id="drop-hint" hidden><div>松开导入为新页面</div></div>
+    </main>
+    <aside id="side">
+      <div class="tabs">
+        <button data-tab="comments">评论 <span id="cm-count" class="pill"></span></button>
+        <button data-tab="page">本页</button>
+        <button data-tab="deck">文稿</button>
+      </div>
+      <div id="tab-comments" class="tab-body"></div>
+      <div id="tab-page" class="tab-body" hidden></div>
+      <div id="tab-deck" class="tab-body" hidden></div>
+    </aside>
+  </div>
+</section>
+
+<!-- 演示者视图（外接显示器演示时） -->
+<section id="presenter" hidden>
+  <div class="pv-main"><div class="pv-label">当前</div><div id="pv-cur" class="pv-frame"></div></div>
+  <div class="pv-side">
+    <div class="pv-label">下一页</div><div id="pv-next" class="pv-frame small"></div>
+    <div class="pv-label">备注</div><div id="pv-notes"></div>
+    <div class="pv-bar">
+      <span id="pv-timer">00:00</span><span id="pv-pos"></span>
+      <span class="spacer"></span>
+      <button class="btn" id="pv-prev">‹ 上一页</button><button class="btn" id="pv-next-btn">下一页 ›</button>
+      <button class="btn" id="pv-black">黑屏</button><button class="btn danger" id="pv-end">结束</button>
+    </div>
+  </div>
+</section>
+
+
+<dialog id="dlg-adapt" class="dlg wide task-dlg">
+  <div class="td-head"><h3>✦ 适配成演示文稿</h3><span class="muted small">按你设定的尺寸和风格，把这份文稿按章节重排成<b>一个完整文件</b>，另存为新文稿并标为 v1；原稿不动。</span></div>
+  <div class="td-grid">
+    <div class="td-opts">
+      <label>目标尺寸<select id="ad-size"></select></label>
+      <div class="row" id="ad-custom" hidden><label>宽<input id="ad-w" type="number"></label><label>高<input id="ad-h" type="number"></label></div>
+      <label>输出格式<select id="ad-format"><option value="auto">自动：MD 仍输出 MD，其它输出 HTML</option><option value="html">HTML（一个文件多页）</option><option value="markdown">Markdown（--- 分页）</option></select></label>
+      <div class="lbl">明暗</div>
+      <div class="seg" id="ad-mode"><button data-v="light">浅色</button><button data-v="dark">深色</button><button data-v="source">沿用原文件风格</button></div>
+      <div class="lbl">色卡</div>
+      <div class="swatches" id="ad-palette"></div>
+      <label>字体<select id="ad-font"></select></label>
+      <div class="font-preview" id="ad-font-preview">Aa 演示文稿 · 关键数字 128%</div>
+    </div>
+    <div class="td-right">
+      <div class="td-tabs"><button data-tab="prompt" class="on">Prompt <span class="dirty" hidden>已修改</span></button><button data-tab="progress">进度</button><span class="spacer"></span><button class="link-btn" id="ad-reset" hidden>恢复默认</button></div>
+      <div class="td-note" id="ad-note" hidden>选项已改动，你修改过的 Prompt 不会被覆盖。<button class="link-btn" id="ad-regen">用新选项重新生成</button></div>
+      <textarea id="ad-prompt" spellcheck="false"></textarea>
+      <div class="td-progress" id="ad-progress" hidden></div>
+    </div>
+  </div>
+  <div class="dlg-actions">
+    <span class="agent-line" id="ad-agent"></span>
+    <span class="spacer"></span>
+    <button class="btn" data-close>关闭</button>
+    <button class="btn" id="ad-copy">复制 Prompt</button>
+    <button class="btn danger" id="ad-stop" hidden>停止</button>
+    <button class="btn primary" id="ad-run">✦ 让 Agent 自动完成</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-revise" class="dlg wide task-dlg">
+  <div class="td-head"><h3>✦ 让 Agent 处理评论</h3><span class="muted small">Agent 逐条按评论修改，并回复每条评论。改动写进新版本 <b id="rv-next"></b>，旧版本保留，可以随时切回。</span></div>
+  <div class="td-grid">
+    <div class="td-opts">
+      <div class="lbl">处理范围</div>
+      <div class="seg col" id="rv-scope"><button data-v="all">全部未解决</button><button data-v="slide">只处理本页</button></div>
+      <div class="rv-list" id="rv-list"></div>
+    </div>
+    <div class="td-right">
+      <div class="td-tabs"><button data-tab="prompt" class="on">Prompt <span class="dirty" hidden>已修改</span></button><button data-tab="progress">进度</button><span class="spacer"></span><button class="link-btn" id="rv-reset" hidden>恢复默认</button></div>
+      <textarea id="rv-prompt" spellcheck="false"></textarea>
+      <div class="td-progress" id="rv-progress" hidden></div>
+    </div>
+  </div>
+  <div class="dlg-actions">
+    <span class="agent-line" id="rv-agent"></span>
+    <span class="spacer"></span>
+    <button class="btn" data-close>关闭</button>
+    <button class="btn" id="rv-copy">复制 Prompt</button>
+    <button class="btn danger" id="rv-stop" hidden>停止</button>
+    <button class="btn primary" id="rv-run">✦ 开始处理</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-connect" class="dlg wide">
+  <div class="td-head"><h3>连接 Agent</h3><span class="muted small">连接时会写入该 Agent 的 MCP 配置，并在你的环境里实测一次：无界面启动 Agent，调用 AgentSlide 工具。跑不通会自动换模型重试。跑通的 Agent 会用于「自动适配」和「处理评论」。</span></div>
+  <div id="cn-list" class="cn-list"></div>
+  <details class="cn-custom"><summary>自定义命令（其它 Agent）</summary>
+    <p class="muted small">命令会在登录 shell 里执行，<code>{prompt_file}</code> 会替换成任务说明文件的路径，<code>{model}</code> 替换成模型。Agent 需要自己能连上 AgentSlide MCP。</p>
+    <div class="row"><input id="cn-custom-cmd" placeholder="例如：my-agent run --file {prompt_file}" spellcheck="false"><button class="btn small" id="cn-custom-test">测试</button></div>
+  </details>
+  <div class="td-progress" id="cn-log" hidden></div>
+  <div class="dlg-actions"><span class="muted small" id="cn-status"></span><span class="spacer"></span><button class="btn" data-close>完成</button></div>
+</dialog>
+
+<dialog id="dlg-export" class="dlg">
+  <form method="dialog">
+    <h3>导出 PDF</h3>
+    <p class="muted small" style="margin:0">每一屏导出为一页，尺寸与画布一致（<span id="exp-size"></span>）。自动分页的内容会按分好的屏逐页导出。</p>
+    <label style="flex-direction:row;align-items:center;gap:8px;color:var(--fg)"><input type="checkbox" name="ann"> 附带批注：页面上画出划线 / 框选，末尾附评论汇总</label>
+    <div class="dlg-actions"><button class="btn" value="cancel">取消</button><button class="btn primary" value="ok">选择位置并导出</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-size" class="dlg">
+  <form method="dialog">
+    <h3>自定义画布尺寸</h3>
+    <div class="row"><label>宽<input name="w" type="number" min="200" max="8000"></label><label>高<input name="h" type="number" min="200" max="8000"></label></div>
+    <p class="muted small">像素。字号、边距按尺寸自动缩放，Markdown 和代码会按新尺寸重新分页。</p>
+    <div class="dlg-actions"><button class="btn" value="cancel">取消</button><button class="btn primary" value="ok">应用</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-code" class="dlg">
+  <form method="dialog">
+    <h3>新建代码页</h3>
+    <label>语言<select name="lang">
+      <option value="python">Python</option><option value="javascript">JavaScript (Node)</option><option value="typescript">TypeScript</option>
+      <option value="bash">Shell</option><option value="swift">Swift</option><option value="html">HTML（运行=预览）</option>
+      <option value="go">Go</option><option value="ruby">Ruby</option><option value="sql">SQL（仅展示）</option><option value="json">JSON（仅展示）</option>
+    </select></label>
+    <div class="dlg-actions"><button class="btn" value="cancel">取消</button><button class="btn primary" value="ok">创建</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-edit" class="dlg wide">
+  <div class="edit-head"><strong id="edit-name"></strong><span class="muted small" id="edit-path"></span><span class="spacer"></span><button class="btn small" id="edit-external">用默认程序打开</button></div>
+  <textarea id="edit-text" spellcheck="false"></textarea>
+  <div class="dlg-actions"><span class="muted small">保存后立即重新渲染 · ⌘S 保存 · Esc 关闭</span><span class="spacer"></span><button class="btn" id="edit-cancel">关闭</button><button class="btn primary" id="edit-save">保存</button></div>
+</dialog>
+
+<dialog id="dlg-layout" class="dlg wide">
+  <h3>布局</h3>
+  <div class="layout-editor">
+    <div id="layout-list" class="layout-list"></div>
+    <form id="layout-form" class="layout-form">
+      <div class="row"><label>ID<input name="id" required pattern="[a-zA-Z0-9_-]+"></label><label>名称<input name="name"></label></div>
+      <label>区域（每行一排，用空格分隔区域名；title 是标题区，. 是空白）<textarea name="areas" rows="4" spellcheck="false"></textarea></label>
+      <div class="row"><label>列宽<input name="columns" placeholder="1fr 1fr"></label><label>行高<input name="rows" placeholder="auto 1fr"></label></div>
+      <div class="row"><label>间距<input name="gap" placeholder="自动，如 48"></label><label>内边距<input name="padding" placeholder="自动，如 80px 96px 或 0"></label>
+        <label>对齐<select name="align"><option value="">顶部</option><option value="center">居中</option></select></label></div>
+      <div id="layout-preview" class="layout-preview"></div>
+      <p id="layout-err" class="err small"></p>
+    </form>
+  </div>
+  <div class="dlg-actions">
+    <button class="btn danger" id="layout-delete">删除</button>
+    <span class="spacer"></span>
+    <button class="btn" id="layout-close">关闭</button>
+    <button class="btn" id="layout-save">保存布局</button>
+    <button class="btn primary" id="layout-apply">保存并用于本页</button>
+  </div>
+</dialog>
+
+<div id="toast" hidden></div>
+<script src="frame-host.js"></script>
+<script src="app.js"></script>
+<script src="agent-ui.js"></script>
+</body>
+</html>

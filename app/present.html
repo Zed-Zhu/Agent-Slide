@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>AgentSlide 演示</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: default; }
+  body.idle { cursor: none; }
+  #stage { position: absolute; inset: 0; }
+  .slide-frame { position: absolute; border: 0; transform-origin: 0 0; background: #000; }
+  .slide-frame.off { visibility: hidden; pointer-events: none; }
+  #black { position: absolute; inset: 0; background: #000; z-index: 10; }
+  #hud { position: absolute; right: 18px; bottom: 14px; z-index: 11; color: rgba(255,255,255,.75); font: 600 13px -apple-system, sans-serif; background: rgba(0,0,0,.45); padding: 4px 10px; border-radius: 8px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  #hud.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="black" hidden></div>
+<div id="hud"></div>
+<script src="frame-host.js"></script>
+<script src="present.js"></script>
+</body>
+</html>
